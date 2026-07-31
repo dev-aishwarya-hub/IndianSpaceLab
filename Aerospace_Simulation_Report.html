@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Aerospace Simulation Report</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; color: #f8fafc; padding: 40px; }
+        .card { background: #0b5ed2; padding: 25px; border-radius: 12px; max-width: 700px; margin: 0 auto; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        h1 { color: #38bdf8; border-bottom: 2px solid #334155; padding-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        td, th { padding: 12px; border-bottom: 1px solid #334155; text-align: left; }
+        th { background: #0f172a; color: #94a3b8; }
+        .safe { color: #4ade80; font-weight: bold; }
+        .danger { color: #f87171; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🚀 Rocket Fin Simulation Report</h1>
+        <p><strong>Generated via AeroSim Enterprise Suite</strong></p>
+        <table>
+            <tr><th>Parameter</th><th>Value</th></tr>
+            <tr><td>Material Selection</td><td>Carbon Fiber Composite</td></tr>
+            <tr><td>Flight Velocity</td><td>250.0 m/s</td></tr>
+            <tr><td>Altitude</td><td>3000 m</td></tr>
+            <tr><td>Dynamic Pressure</td><td>26.90 kPa</td></tr>
+            <tr><td>Maximum Dynamic Load</td><td>387.32 N</td></tr>
+            <tr><td>Peak Von Mises Stress</td><td>25.82 MPa</td></tr>
+            <tr><td>Factor of Safety (FoS)</td><td class="safe">34.86</td></tr>
+        </table>
+        <br>
+        <button onclick="window.print()" style="background:#38bdf8; border:none; padding:10px 20px; border-radius:6px; cursor:pointer; font-weight:bold;">🖨️ Print / Save as PDF</button>
+    </div>
+</body>
+</html>
