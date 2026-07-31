@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Heat Wave & Climate Assessment GIS</title>
+    
+    <!-- Leaflet CSS & Fonts -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.85);
+            --border-color: #334155;
+            --accent-red: #ef4444;
+            --accent-orange: #f97316;
+            --accent-blue: #38bdf8;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Top Header */
+        header {
+            background: rgba(15, 23, 42, 0.95);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            z-index: 1000;
+        }
+
+        header h1 { font-size: 1.25rem; font-weight: 700; color: #ffffff; }
+        header span { font-size: 0.85rem; color: var(--accent-blue); background: rgba(56, 189, 248, 0.1); padding: 4px 10px; border-radius: 20px; }
+
+        /* Dashboard Container */
+        .dashboard-container {
+            display: flex;
+            flex: 1;
+            position: relative;
+        }
+
+        /* Left Control Panel */
+        .control-panel {
+            width: 380px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            z-index: 500;
+            overflow-y: auto;
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label { font-size: 0.8rem; font-weight: 500; color: var(--text-muted); }
+
+        .search-box {
+            display: flex;
+            gap: 8px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+        }
+
+        .btn-search {
+            background: var(--accent-blue);
+            color: #000;
+            font-weight: 600;
+            border: none;
+            padding: 0 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-search:hover { background: #7dd3fc; }
+
+        .coords-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-red), var(--accent-orange));
+            color: white;
+            border: none;
+            padding: 12px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            margin-top: 10px;
+        }
+
+        .btn-primary:active { transform: scale(0.98); }
+
+        /* Live Status Card */
+        .weather-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .weather-card .temp { font-size: 1.8rem; font-weight: 700; color: var(--accent-orange); }
+
+        /* Map Canvas */
+        #map {
+            flex: 1;
+            height: 100%;
+            width: 100%;
+            background: #000;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            display: none;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #fff;
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Heat Wave Vulnerability & Ground GIS Platform</h1>
+        <span>Live Satellite & Microclimate Mode</span>
+    </header>
+
+    <div class="dashboard-container">
+        <!-- Control Sidebar -->
+        <aside class="control-panel">
+            <div class="section-title">Automated Location Search</div>
+            
+            <div class="form-group">
+                <label for="locationInput">Search Place or City:</label>
+                <div class="search-box">
+                    <input type="text" id="locationInput" placeholder="e.g., Muradnagar, Delhi, Bhopal">
+                    <button class="btn-search" onclick="searchLocation()">
+                        <span id="searchBtnText">Search</span>
+                        <div class="spinner" id="searchSpinner"></div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Auto Fetched Weather Card -->
+            <div class="weather-card">
+                <div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">LIVE WEATHER FETCHED</div>
+                    <div id="weatherStatus" style="font-size: 0.9rem; font-weight: 600;">Search a location...</div>
+                </div>
+                <div class="temp" id="liveTempDisplay">--°C</div>
+            </div>
+
+            <div class="section-title" style="margin-top: 10px;">Geospatial & Field Data</div>
+
+            <div class="coords-row">
+                <div class="form-group">
+                    <label>Latitude</label>
+                    <input type="number" id="latitude" step="any" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Longitude</label>
+                    <input type="number" id="longitude" step="any" readonly>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Observed / Live Temp (°C)</label>
+                <input type="number" id="temperature" step="0.1" placeholder="42.5">
+            </div>
+
+            <div class="form-group">
+                <label>Vulnerable Target Group</label>
+                <select id="targetGroup">
+                    <option value="Construction Workers">Construction Workers</option>
+                    <option value="Street Vendors">Street Vendors</option>
+                    <option value="Agricultural Workers">Agricultural Workers</option>
+                    <option value="Elderly Residents">Elderly Residents</option>
+                    <option value="Dense Slum Dwellers">Dense Slum Dwellers</option>
+                </select>
+            </div>
+
+            <button class="btn-primary" onclick="plotHeatObservation()">Plot Heat Risk & Render Intensity</button>
+        </aside>
+
+        <!-- Main Map Area -->
+        <div id="map"></div>
+    </div>
+
+    <!-- Leaflet & Heatmap Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://leaflet.github.io/Leaflet.heat/dist/leaflet-heat.js"></script>
+
+    <script>
+        // 1. Initialize Map with Realistic ESRI World Imagery (Satellite) & Dark Labels
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+        });
+
+        const streetOverlay = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; CartoDB'
+        });
+
+        const map = L.map('map', {
+            center: [28.6139, 77.2090],
+            zoom: 11,
+            layers: [satelliteLayer, streetOverlay]
+        });
+
+        // Layer Group for Heat Intensity Overlays & Markers
+        let heatLayer = L.heatLayer([], { radius: 35, blur: 20, maxZoom: 15 }).addTo(map);
+        let markersGroup = L.layerGroup().addTo(map);
+        let heatDataPoints = [];
+
+        // 2. Search Place API (OpenStreetMap Nominatim Geocoding) + Live Temperature API
+        async function searchLocation() {
+            const query = document.getElementById('locationInput').value.trim();
+            if (!query) return alert('Please enter a location name.');
+
+            const btnText = document.getElementById('searchBtnText');
+            const spinner = document.getElementById('searchSpinner');
+            btnText.style.display = 'none';
+            spinner.style.display = 'block';
+
+            try {
+                // Fetch Geolocation Coordinates
+                const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`);
+                const geoData = await geoRes.json();
+
+                if (geoData.length === 0) {
+                    alert('Location not found. Try a broader city or place name.');
+                    return;
+                }
+
+                const lat = parseFloat(geoData[0].lat);
+                const lon = parseFloat(geoData[0].lon);
+                const displayName = geoData[0].display_name.split(',')[0];
+
+                document.getElementById('latitude').value = lat.toFixed(4);
+                document.getElementById('longitude').value = lon.toFixed(4);
+
+                // Fetch Real-time Weather Data (Open-Meteo API)
+                const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+                const weatherData = await weatherRes.json();
+
+                const temp = weatherData.current_weather.temperature;
+
+                // Update UI Controls
+                document.getElementById('temperature').value = temp;
+                document.getElementById('liveTempDisplay').innerText = `${temp}°C`;
+                document.getElementById('weatherStatus').innerText = displayName;
+
+                // Fly map smooth transition to searched location
+                map.flyTo([lat, lon], 13, { duration: 1.5 });
+
+            } catch (error) {
+                console.error(error);
+                alert('Error fetching location or weather data.');
+            } finally {
+                btnText.style.display = 'inline';
+                spinner.style.display = 'none';
+            }
+        }
+
+        // 3. Plot Spatial Point & Thermal Heat Overlays
+        function plotHeatObservation() {
+            const lat = parseFloat(document.getElementById('latitude').value);
+            const lon = parseFloat(document.getElementById('longitude').value);
+            const temp = parseFloat(document.getElementById('temperature').value);
+            const group = document.getElementById('targetGroup').value;
+            const place = document.getElementById('weatherStatus').innerText || 'Custom Field Zone';
+
+            if (isNaN(lat) || isNaN(lon) || isNaN(temp)) {
+                return alert('Please search and select a valid location first.');
+            }
+
+            // Calculate Heat Risk Level & Marker Color
+            let color = '#22c55e'; // Low (Green)
+            let riskLevel = 'Low Risk';
+            let intensity = 0.4;
+
+            if (temp >= 42) {
+                color = '#ef4444'; // Extreme (Red)
+                riskLevel = 'Severe Heat Risk';
+                intensity = 1.0;
+            } else if (temp >= 38) {
+                color = '#f97316'; // Moderate (Orange)
+                riskLevel = 'Moderate Heat Risk';
+                intensity = 0.7;
+            }
+
+            // Add point to thermal intensity array
+            heatDataPoints.push([lat, lon, intensity]);
+            heatLayer.setLatLngs(heatDataPoints);
+
+            // Glowing Custom Circle Marker
+            const marker = L.circleMarker([lat, lon], {
+                radius: 10,
+                color: '#ffffff',
+                weight: 2,
+                fillColor: color,
+                fillOpacity: 0.9
+            });
+
+            marker.bindPopup(`
+                <div style="font-family: sans-serif; padding: 4px;">
+                    <strong style="font-size: 1.1rem; color: ${color};">${place}</strong><br>
+                    <hr style="margin: 6px 0; border: 0; border-top: 1px solid #ccc;">
+                    <b>Status:</b> ${riskLevel}<br>
+                    <b>Observed Temp:</b> ${temp}°C<br>
+                    <b>Target Vulnerable Group:</b> ${group}
+                </div>
+            `);
+
+            markersGroup.addLayer(marker);
+            marker.openPopup();
+        }
+
+        // Enable pressing "Enter" key on search box
+        document.getElementById('locationInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') searchLocation();
+        });
+    </script>
+</body>
+</html>
